@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>X music</title>
+<!-- Bảo mật: chỉ cho chạy mã của chính app; chỉ được kết nối tới YouTube (tên bài) và i.ytimg.com (ảnh bìa). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' https://www.youtube.com https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="X music">
+<meta name="theme-color" content="#fff4d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1 id="pageTitle">X music</h1>
+</header>
+
+<main>
+  <!-- ===== TẢI VỀ ===== -->
+  <section id="tab-download" class="tab active">
+    <div class="card">
+      <label class="lbl" for="linkInput">Link YouTube</label>
+      <textarea id="linkInput" rows="3" placeholder="Dán link video hoặc playlist (có thể nhiều link, mỗi dòng một link)" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="btnPaste" class="btn ghost">📋 Dán</button>
+        <button id="btnDownload" class="btn primary grow">⬇︎ Tải về</button>
+      </div>
+      <p class="hint">Bấm "Tải về" sẽ mở phím tắt <b>X music</b> để a-Shell tải nhạc. Tải xong, quay lại đây và bấm <b>Nhập bài đã tải</b> (trong vòng 7 ngày, vì a-Shell tự dọn file cũ).</p>
+    </div>
+
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="qualitySel">Chất lượng</label>
+          <select id="qualitySel">
+            <option value="320">MP3 320 kbps</option>
+            <option value="256">MP3 256 kbps</option>
+            <option value="orig">Gốc (M4A, nhẹ nhất)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="importFolderSel">Lưu vào folder</label>
+          <select id="importFolderSel"></select>
+        </div>
+      </div>
+      <button id="btnImport" class="btn primary block">📥 Nhập bài đã tải</button>
+      <input id="fileInput" type="file" multiple accept="audio/*,.m4a,.mp3,.mp4,.webm,.opus,.aac,.wav" hidden>
+    </div>
+
+    <div class="section-head">
+      <h2>Hàng chờ</h2>
+      <button id="btnClearQueue" class="link">Xoá mục đã xong</button>
+    </div>
+    <ul id="queueList" class="queue"></ul>
+    <p id="queueEmpty" class="empty">Chưa có gì trong hàng chờ.</p>
+  </section>
+
+  <!-- ===== THƯ VIỆN ===== -->
+  <section id="tab-library" class="tab">
+    <input id="searchInput" class="search" type="search" placeholder="🔍 Tìm bài hát, ca sĩ…" autocomplete="off">
+    <div id="folderBar" class="folderbar"></div>
+    <div class="row lib-actions">
+      <button id="btnPlayAll" class="btn primary grow">▶︎ Phát theo thứ tự</button>
+      <button id="btnShuffleAll" class="btn ghost grow">🔀 Ngẫu nhiên</button>
+    </div>
+    <div class="sort-row">
+      <label for="sortSel">Thứ tự</label>
+      <select id="sortSel">
+        <option value="new">Mới thêm trước</option>
+        <option value="old">Cũ trước</option>
+        <option value="az">Tên A → Z</option>
+        <option value="custom">Tự sắp xếp (kéo ≡)</option>
+      </select>
+    </div>
+    <p class="hint small" id="libHint">Mẹo: nhấn giữ một bài rồi kéo thả vào folder ở trên để chuyển folder.</p>
+    <ul id="songList" class="songs"></ul>
+    <p id="libEmpty" class="empty">Chưa có bài nào. Vào tab "Tải về" để thêm nhạc.</p>
+  </section>
+
+  <!-- ===== CÀI ĐẶT ===== -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>Bộ nhớ</h2>
+      <p id="storageInfo" class="hint">Đang kiểm tra…</p>
+    </div>
+    <p class="hint small center" id="versionInfo"></p>
+  </section>
+</main>
+
+<!-- ===== MINI PLAYER ===== -->
+<div id="miniPlayer" class="mini hidden">
+  <div class="mini-progress"><div id="miniBar"></div></div>
+  <div class="mini-body">
+    <img id="miniCover" class="cover sm" alt="">
+    <div class="mini-text" id="miniOpen">
+      <div id="miniTitle" class="t1"></div>
+      <div id="miniArtist" class="t2"></div>
+    </div>
+    <button id="miniPlay" class="icon-btn" aria-label="Phát/Dừng">▶︎</button>
+    <button id="miniNext" class="icon-btn" aria-label="Bài sau">⏭︎</button>
+  </div>
+</div>
+
+<!-- ===== TAB BAR ===== -->
+<nav class="tabbar">
+  <button data-tab="download" class="active"><span>⬇︎</span>Tải về</button>
+  <button data-tab="library"><span>♫</span>Thư viện</button>
+  <button data-tab="settings"><span>⚙︎</span>Cài đặt</button>
+</nav>
+
+<!-- ===== FULL PLAYER ===== -->
+<div id="player" class="player hidden" aria-hidden="true">
+  <div class="player-top">
+    <button id="playerClose" class="icon-btn" aria-label="Đóng"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="player-folder" id="playerFolder"></div>
+    <button id="btnSleep" class="icon-btn" aria-label="Hẹn giờ tắt"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+  </div>
+  <img id="playerCover" class="cover xl" alt="">
+  <div class="player-meta">
+    <div id="playerTitle" class="t1 big"></div>
+    <div id="playerArtist" class="t2"></div>
+  </div>
+  <input id="seek" type="range" min="0" max="1000" value="0" step="1">
+  <div class="times"><span id="tCur">0:00</span><span id="sleepBadge" class="badge hidden"></span><span id="tDur">0:00</span></div>
+  <div class="controls">
+    <button id="btnShuffle" class="icon-btn" aria-label="Ngẫu nhiên"><svg class="ic" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+    <button id="btnPrev" class="icon-btn lg" aria-label="Bài trước">⏮︎</button>
+    <button id="btnPlay" class="icon-btn xl" aria-label="Phát/Dừng">▶︎</button>
+    <button id="btnNext" class="icon-btn lg" aria-label="Bài sau">⏭︎</button>
+    <button id="btnRepeat" class="icon-btn" aria-label="Lặp lại"><svg class="ic" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+  </div>
+</div>
+
+<!-- ===== SHEET (menu) ===== -->
+<div id="sheetBackdrop" class="backdrop hidden"></div>
+<div id="sheet" class="sheet hidden" role="dialog"></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
