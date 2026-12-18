@@ -137,6 +137,20 @@ def cleanup_old(days=CLEAN_DAYS):
     return removed
 
 
+def add_user_site():
+    """pip --user cài vào thư mục 'user site'. Ở lần cài đầu, thư mục này mới được tạo
+    TRONG lúc script đang chạy nên Python chưa biết tới nó -> thêm vào để import được."""
+    try:
+        import site
+        usp = site.getusersitepackages()
+        if usp and os.path.isdir(usp) and usp not in sys.path:
+            site.addsitedir(usp)
+    except Exception:
+        pass
+    import importlib
+    importlib.invalidate_caches()
+
+
 def has_ffmpeg():
     """Hỏi chính yt-dlp xem có dùng được ffmpeg không (đúng cách yt-dlp sẽ dùng nó)."""
     try:
@@ -160,9 +174,8 @@ def setup():
     except OSError:
         pass
     ok = True
+    add_user_site()
     try:
-        import importlib
-        importlib.invalidate_caches()
         import yt_dlp  # noqa: F401
         say('yt-dlp: ' + yt_dlp.version.__version__)
     except Exception as e:
@@ -267,6 +280,7 @@ def build_opts(playlist, player_clients):
 
 
 def download(urls):
+    add_user_site()
     try:
         import yt_dlp
     except ImportError:
