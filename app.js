@@ -3,7 +3,7 @@ import { decodeAudio, encodeMp3, buildId3, probeDuration } from './convert.js';
 import { Player } from './player.js';
 import { fmtTime, toast } from './util.js';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const APP_NAME = 'X music';
 const SHORTCUT_NAME = 'X music';
 const MAX_IMPORT_BYTES = 500 * 1024 * 1024; // file lớn hơn 500 MB: từ chối (tránh treo máy)

@@ -1,5 +1,5 @@
 // Service worker: lưu sẵn giao diện app để mở được khi không có mạng.
-const VERSION = 'dyt-v1.3.1';
+const VERSION = 'dyt-v1.3.2';
 const SHELL = [
   './',
   'index.html',
@@ -18,7 +18,13 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' = luôn lấy bản mới từ máy chủ, bỏ qua bộ nhớ đệm HTTP của trình duyệt,
+  // để bản cập nhật không bị trộn file cũ với file mới.
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -38,7 +44,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       // Có bản lưu: trả ngay, đồng thời cập nhật nền khi có mạng.
-      const net = fetch(req).then((res) => {
+      // cache: 'no-cache' = luôn hỏi lại máy chủ (không dùng bản HTTP cũ tới 10 phút).
+      const net = fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy));

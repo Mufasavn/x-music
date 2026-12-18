@@ -251,7 +251,6 @@ def build_opts(playlist, player_clients):
         'continuedl': True,
         'quiet': False,
         'no_warnings': False,
-        'remote_components': ['ejs:github'],
         'fixup': 'detect_or_warn',  # có ffmpeg thì sửa file m4a DASH, không có thì chỉ cảnh báo
     }
     if player_clients:
