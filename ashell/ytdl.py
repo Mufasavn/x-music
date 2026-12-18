@@ -138,8 +138,13 @@ def cleanup_old(days=CLEAN_DAYS):
 
 
 def has_ffmpeg():
-    import shutil
-    return shutil.which('ffmpeg') is not None
+    """Hỏi chính yt-dlp xem có dùng được ffmpeg không (đúng cách yt-dlp sẽ dùng nó)."""
+    try:
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+        return bool(FFmpegPostProcessor(None).available)
+    except Exception:
+        import shutil
+        return shutil.which('ffmpeg') is not None
 
 
 def setup():
@@ -166,8 +171,11 @@ def setup():
     if not helper_ok():
         ok = False
         say('LỖI: chưa tải đủ bộ hỗ trợ yt-dlp-ios. Kiểm tra mạng rồi chạy lại lệnh này.')
-    if not has_ffmpeg():
-        say('Cảnh báo: chưa có ffmpeg. Vẫn tải được, app X music sẽ tự xử lý file.')
+    if has_ffmpeg():
+        say('ffmpeg: OK')
+    else:
+        say('Cảnh báo: chưa có ffmpeg. Vẫn tải được, nhưng file m4a có thể ở dạng DASH, '
+            'một số trình phát khó đọc. Hãy chạy:  pkg install ffmpeg  rồi chạy lại lệnh này.')
     if ok:
         say('')
         say('DA CAI XONG  (đã cài xong). Giờ hãy tạo phím tắt "X music" (bước 3 trong hướng dẫn).')

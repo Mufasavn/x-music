@@ -3,7 +3,7 @@ import { decodeAudio, encodeMp3, buildId3, probeDuration } from './convert.js';
 import { Player } from './player.js';
 import { fmtTime, toast } from './util.js';
 
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
 const APP_NAME = 'X music';
 const SHORTCUT_NAME = 'X music';
 const MAX_IMPORT_BYTES = 500 * 1024 * 1024; // file lớn hơn 500 MB: từ chối (tránh treo máy)
@@ -161,7 +161,7 @@ async function saveQueue() { await db.put('meta', state.queue, 'queue'); }
 // ---------------- player ----------------
 const player = new Player({
   getSong: (id) => state.songs.find((s) => s.id === id),
-  getAudio: (id) => db.get('audio', id),
+  getAudio: (id) => db.getAudio(id),
   coverUrl,
   placeholder: PLACEHOLDER,
   folderName,
@@ -653,7 +653,7 @@ function folderMenu(fid) {
 async function moveSong(song, folderId) {
   if ((song.folderId || null) === (folderId || null)) return;
   song.folderId = folderId || null;
-  await db.put('songs', song);
+  await db.putSong(song);
   renderLibrary();
   toast(`Đã chuyển "${song.title}" vào ${folderName(song.folderId)}`);
 }
@@ -694,7 +694,7 @@ function songMenu(id) {
       const name = await promptSheet('Đổi tên bài', s.title, 'Lưu');
       if (!name) return;
       s.title = name;
-      await db.put('songs', s);
+      await db.putSong(s);
       renderSongs();
       player.refreshMeta();
     };

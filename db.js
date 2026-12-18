@@ -42,14 +42,51 @@ function reqP(req) {
 function txDone(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('Không ghi được vào bộ nhớ của app'));
+    tx.onabort = () => reject(tx.error || new Error('Không ghi được vào bộ nhớ của app'));
   });
+}
+
+// ---- Lưu file dạng ArrayBuffer thay vì Blob ----
+// Safari (WebKit) có lúc từ chối lưu Blob vào IndexedDB (lỗi khi ghi), còn ArrayBuffer thì
+// luôn lưu được. Vì vậy nhạc và ảnh bìa được ghi dưới dạng { data: ArrayBuffer, type }
+// và đổi lại thành Blob khi đọc. Vẫn đọc được dữ liệu cũ đã lưu dạng Blob.
+async function packBlob(b) {
+  if (!b) return null;
+  if (b instanceof Blob) return { data: await b.arrayBuffer(), type: b.type || '' };
+  return b; // đã ở dạng { data, type }
+}
+function unpackBlob(v) {
+  if (!v) return null;
+  if (v instanceof Blob) return v;
+  if (v.data) return new Blob([v.data], { type: v.type || '' });
+  return null;
+}
+async function packSong(song) {
+  return { ...song, cover: await packBlob(song.cover) };
+}
+function unpackSong(rec) {
+  return rec ? { ...rec, cover: unpackBlob(rec.cover) } : rec;
 }
 
 export async function getAll(store) {
   const db = await openDB();
-  return reqP(db.transaction(store).objectStore(store).getAll());
+  const rows = await reqP(db.transaction(store).objectStore(store).getAll());
+  return store === 'songs' ? rows.map(unpackSong) : rows;
+}
+
+export async function getAudio(id) {
+  const db = await openDB();
+  return unpackBlob(await reqP(db.transaction('audio').objectStore('audio').get(id)));
+}
+
+// Lưu thông tin 1 bài (đổi ảnh bìa sang dạng lưu được trước khi mở giao dịch).
+export async function putSong(song) {
+  const rec = await packSong(song);
+  const db = await openDB();
+  const tx = db.transaction('songs', 'readwrite');
+  tx.objectStore('songs').put(rec);
+  return txDone(tx);
 }
 
 export async function get(store, key) {
@@ -79,10 +116,13 @@ export async function findSongByVid(vid) {
 
 // Lưu bài + file nhạc trong 1 giao dịch để không bao giờ có bài thiếu file.
 export async function addSong(song, audioBlob) {
+  // Chuẩn bị dữ liệu TRƯỚC khi mở giao dịch (giao dịch IndexedDB tự đóng nếu phải chờ).
+  const audio = await packBlob(audioBlob);
+  const rec = await packSong(song);
   const db = await openDB();
   const tx = db.transaction(['songs', 'audio'], 'readwrite');
-  tx.objectStore('audio').put(audioBlob, song.id);
-  tx.objectStore('songs').put(song);
+  tx.objectStore('audio').put(audio, song.id);
+  tx.objectStore('songs').put(rec);
   return txDone(tx);
 }
 

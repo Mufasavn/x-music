@@ -1,5 +1,5 @@
 // Service worker: lưu sẵn giao diện app để mở được khi không có mạng.
-const VERSION = 'dyt-v1.3.2';
+const VERSION = 'dyt-v1.3.3';
 const SHELL = [
   './',
   'index.html',
